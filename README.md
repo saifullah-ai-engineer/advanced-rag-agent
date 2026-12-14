@@ -1,16 +1,29 @@
 # Advanced RAG Agent
 
 One retrieval-augmented generation system with two lanes, document QA
-and code search, behind a single LangGraph agent. It ingests Markdown,
-text, PDF, and Python files, retrieves with hybrid search, reranks,
-grades its own results, retries with a rewritten query when the first
-pass fails, and answers with citations.
+and code search, behind a single LangGraph agent, for developers who
+want to ask questions over their own docs and Python code without
+paying for an API.
+
+It ingests Markdown, text, PDF, and Python files, retrieves with hybrid
+search, reranks, grades its own results, retries with a rewritten query
+when the first pass fails, and answers with citations.
 
 Local-first and free only. No paid APIs anywhere. The LLM is optional:
 without an `OPENROUTER_API_KEY` the agent answers with an extractive
 fallback that quotes the retrieved chunks.
 
-## Quickstart
+![Demo](assets/demo.png)
+
+*Terminal output from `rag-agent demo`, which ingests the sample corpus
+offline and answers two document questions and one code question with
+citations.*
+
+## Demo
+
+The demo runs locally. There is no hosted demo. It needs no key and no
+model download, because it uses the offline hash embedder and a
+temporary database:
 
 ```bash
 git clone https://github.com/saifullah-ai-engineer/advanced-rag-agent
@@ -18,15 +31,47 @@ cd advanced-rag-agent
 python -m venv .venv
 source .venv/bin/activate
 pip install -e .
-```
-
-Try the demo first. It needs no key and no model download:
-
-```bash
 rag-agent demo
 ```
 
-Then index your own files and ask questions:
+Real output from a demo run, trimmed with ... where the quoted chunks
+run long:
+
+```text
+demo: ingesting the sample corpus with the offline hash embedder
+demo: ingested 16 chunks from examples
+
+Q1: How do I install advanced-rag-agent?
+lane: docs (attempts: 1, relevant: 3)
+From examples/docs/getting-started.md (lines 32-39, Quickstart): ...
+citations:
+  - examples/docs/getting-started.md:32-39
+  - examples/docs/getting-started.md:3-17
+  - examples/docs/getting-started.md:19-30
+
+Q2: What is reciprocal rank fusion and why does it help retrieval?
+lane: docs (attempts: 1, relevant: 1)
+From examples/docs/advanced-rag-overview.md (lines 18-26, Reciprocal rank fusion): ...
+citations:
+  - examples/docs/advanced-rag-overview.md:18-26
+  - examples/docs/advanced-rag-overview.md:28-35
+  - examples/docs/advanced-rag-overview.md:3-8
+
+Q3: What does the split_text function do in sample_module.py?
+lane: code (attempts: 1, relevant: 3)
+From examples/code/sample_module.py (lines 8-35, split_text): ...
+citations:
+  - examples/code/sample_module.py:1-5
+  - examples/code/sample_module.py:8-35
+  - examples/code/sample_module.py:43-56
+```
+
+The two docs questions and the one code question show both retrieval
+lanes working over the sample corpus in `examples/`.
+
+## Quickstart
+
+After installing as above, index your own files and ask questions:
 
 ```bash
 rag-agent ingest ./docs
@@ -131,7 +176,13 @@ coverage against the expected terms in `examples/eval_set.json`.
   benchmark. They show the pipeline works end to end; they say nothing
   about quality on a real corpus.
 
-## Development
+## Tests
+
+40 tests, all passing, cover the router and agent, document and code chunking, the
+CLI including the zero-config demo, the evaluation harness, file
+loading including PDF, embedder and reranker fallbacks, hybrid
+retrieval with reciprocal rank fusion, query rewriting, grading and
+correction, and the SQLite vector store with its BM25 index.
 
 ```bash
 pip install -e '.[dev]'
